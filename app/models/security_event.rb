@@ -5,6 +5,7 @@ class SecurityEvent < ActiveRecord::Base
     "login.success",
     "login.failure",
     "login.lockout",
+    "login.closed",
     "logout",
     "admin.impersonation.start",
     "admin.impersonation.stop",

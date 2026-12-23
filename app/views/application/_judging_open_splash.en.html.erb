@@ -2,7 +2,7 @@
   <h1 class="text-4xl">Technovation Girls</h1>
 </div>
 
-<% if SeasonToggles.judge_registration_open? %>
+<% if SeasonToggles.judge_registration_open? && !NonAdminLoginRestriction.enabled? %>
   <h2 class="text-3xl text-tg-magenta font-bold text-center mb-4">Registration is currently open for judges</h2>
 
   <p class="mb-4">

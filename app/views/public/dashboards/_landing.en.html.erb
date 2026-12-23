@@ -6,12 +6,14 @@
   the skills they need to change the world with technology.
 </p>
 
-<p class="mb-6">
-  <%= link_to "Sign up today",
-    signup_path,
-    class: "tw-green-btn",
-    data: { turbo: false } %>
-</p>
+<% unless NonAdminLoginRestriction.enabled? %>
+  <p class="mb-6">
+    <%= link_to "Sign up today",
+      signup_path,
+      class: "tw-green-btn",
+      data: { turbo: false } %>
+  </p>
+<% end %>
 
 <p>
   Already have an account?

@@ -78,6 +78,7 @@ es:
           other: "Lo sentimos, no reconocemos ese nombre y contraseña. Te quedan %{count} intentos antes de que tu cuenta se bloquee durante 30 minutos."
         locked: "Demasiados intentos fallidos de inicio de sesión. Inténtalo de nuevo en 30 minutos, o restablece tu contraseña a continuación."
         deactivated: "Esta cuenta ha sido desactivada. Contacta a un administrador de Technovation si necesitas que se restablezca el acceso."
+        closed: "El inicio de sesión de esta cuenta está cerrado en esta plataforma. Continúa en el nuevo sitio de Technovation."
       destroy:
         success: "Has cerrado sesión. ¡Nos vemos la próxima vez!"
 

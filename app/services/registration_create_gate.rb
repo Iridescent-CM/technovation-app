@@ -26,6 +26,13 @@ class RegistrationCreateGate
   end
 
   def call
+    if NonAdminLoginRestriction.enabled?
+      return Result.new(
+        valid?: false,
+        errors: [I18n.t("controllers.signins.create.closed")]
+      )
+    end
+
     unless VALID_PROFILE_TYPES.include?(profile_type)
       return Result.new(valid?: false, errors: ["Invalid profile type"])
     end

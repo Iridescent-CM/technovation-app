@@ -219,6 +219,8 @@ es:
 
       new:
         title: "Ingresar"
+        closed: "Estudiantes, mentores, jueces y embajadores ya no pueden iniciar sesión aquí."
+        closed_link: "Ir a la nueva plataforma"
 
     signups:
       form:

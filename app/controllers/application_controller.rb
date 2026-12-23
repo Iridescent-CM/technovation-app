@@ -1,12 +1,13 @@
 class ApplicationController < ActionController::Base
+  before_action :set_locale_from_url_parameter
+  before_action :reject_restricted_non_admin_session
+
   include Pundit::Authorization
 
   include CookiesHelper
   include ForceTermsAgreement
   include ForceLocation
   include ForceChapterableSelection
-
-  before_action :set_locale_from_url_parameter
 
   protect_from_forgery with: :exception
 
@@ -156,7 +157,46 @@ class ApplicationController < ActionController::Base
     "NO_PROFILE_TYPE_DEFINED_HERE"
   end
 
-  private
+  def reject_restricted_non_admin_session
+    return if controller_path == "signins" && action_name == "destroy"
+    return unless restricted_non_admin_session?
+
+    account = current_account
+    SecurityEventLogger.log(
+      event_type: "login.closed",
+      account: account,
+      actor: account,
+      request: request
+    )
+
+    remove_cookie(CookieNames::AUTH_TOKEN)
+    remove_cookie(CookieNames::SESSION_TOKEN)
+    session.delete(:admin_account_id_performing_impersonation)
+    @current_account = ::NullAuth.new
+    @current_session = ::NullAuth.new
+
+    return if controller_path == "signins" && action_name == "new"
+
+    redirect_to login_path, error: t("controllers.signins.create.closed")
+  end
+
+  def restricted_non_admin_session?
+    return false unless NonAdminLoginRestriction.enabled?
+    return false unless current_account.authenticated?
+    return false if current_account.admin? && !current_account.deactivated?
+    return false if current_session.authenticated? && active_admin_auth_cookie?
+
+    true
+  end
+
+  def active_admin_auth_cookie?
+    token = get_cookie(CookieNames::AUTH_TOKEN)
+    return false if token.blank?
+
+    Account.joins(:admin_profile)
+      .where(deactivated_at: nil)
+      .exists?(auth_token: token)
+  end
 
   def set_locale_from_url_parameter
     I18n.locale = params[:lang].presence_in(I18n.available_locales.map(&:to_s)) || :en

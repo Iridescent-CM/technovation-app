@@ -140,6 +140,7 @@ en:
           other: "Sorry, we didn't recognize that name and password. You have %{count} attempts left before your account is locked for 30 minutes."
         locked: "Too many failed sign-in attempts. Try again in 30 minutes, or reset your password below."
         deactivated: "This account has been deactivated. Contact a Technovation administrator if you need access restored."
+        closed: "Sign-in for this account is closed on this platform. Continue on the new Technovation site."
       destroy:
         success: "You're signed out. See you next time!"
       new:

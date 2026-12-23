@@ -40,6 +40,38 @@ RSpec.describe RegistrationCreateGate do
     end
   end
 
+  context "when RESTRICT_NON_ADMIN_LOGINS is enabled" do
+    around do |example|
+      original = ENV["RESTRICT_NON_ADMIN_LOGINS"]
+      ENV["RESTRICT_NON_ADMIN_LOGINS"] = "true"
+      example.run
+    ensure
+      ENV["RESTRICT_NON_ADMIN_LOGINS"] = original
+    end
+
+    it "rejects registration when signup is otherwise open" do
+      expect(gate.valid?).to eq(false)
+      expect(gate.errors).to include(I18n.t("controllers.signins.create.closed"))
+    end
+
+    context "with a valid register_at_any_time student invite while registration is closed" do
+      let(:student_registration_open) { false }
+      let(:invite) do
+        UserInvitation.create!(
+          profile_type: "student",
+          email: "student.invite@example.com",
+          register_at_any_time: true
+        )
+      end
+      let(:invite_code) { invite.admin_permission_token }
+
+      it "is still not valid" do
+        expect(gate.valid?).to eq(false)
+        expect(gate.errors).to include(I18n.t("controllers.signins.create.closed"))
+      end
+    end
+  end
+
   context "when registration is closed for the profile type" do
     let(:student_registration_open) { false }
 

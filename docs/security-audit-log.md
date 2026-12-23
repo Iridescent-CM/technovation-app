@@ -10,6 +10,7 @@ This app records security-sensitive authentication and account events in a dedic
 | `login.success` | Successful sign-in via `SignIn.call` |
 | `login.failure` | Failed password sign-in (known or unknown email) |
 | `login.lockout` | Account locked after too many failed attempts |
+| `login.closed` | Sign-in or an existing session rejected because non-admin logins are restricted |
 | `logout` | User signs out |
 | `admin.impersonation.start` | Admin starts "Login as" a participant |
 | `admin.impersonation.stop` | Admin returns from impersonation |
