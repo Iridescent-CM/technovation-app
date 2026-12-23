@@ -263,4 +263,150 @@ RSpec.describe SigninsController do
       expect(ActionMailer::Base.deliveries).to be_empty, "another one was sent"
     end
   end
+
+  describe "RESTRICT_NON_ADMIN_LOGINS" do
+    render_views
+
+    around do |example|
+      original = ENV["RESTRICT_NON_ADMIN_LOGINS"]
+      ENV["RESTRICT_NON_ADMIN_LOGINS"] = "true"
+      example.run
+    ensure
+      ENV["RESTRICT_NON_ADMIN_LOGINS"] = original
+    end
+
+    let(:closed_flash) { I18n.t("controllers.signins.create.closed") }
+
+    describe "POST #create" do
+      it "rejects a student with a correct password" do
+        student = without_non_admin_login_restriction { FactoryBot.create(:student) }
+        student.account.update_column(:failed_attempts, 1)
+
+        expect {
+          post :create, params: {
+            account: {
+              email: student.email,
+              password: PasswordHelpers::VALID_PASSWORD
+            }
+          }
+        }.to change { SecurityEvent.where(event_type: "login.closed").count }.by(1)
+          .and not_change { SecurityEvent.where(event_type: "login.success").count }
+          .and not_change { student.account.reload.last_logged_in_at }
+
+        expect(response).to redirect_to(login_path)
+        expect(flash[:error]).to eq(closed_flash)
+        expect(controller.get_cookie(CookieNames::AUTH_TOKEN)).to be_blank
+        expect(student.account.reload.failed_attempts).to eq(1)
+      end
+
+      it "uses the existing failure copy for a wrong password" do
+        student = without_non_admin_login_restriction { FactoryBot.create(:student) }
+
+        expect {
+          post :create, params: {
+            account: {
+              email: student.email,
+              password: "wrong-password"
+            }
+          }
+        }.to change { student.account.reload.failed_attempts }.by(1)
+          .and not_change { SecurityEvent.where(event_type: "login.closed").count }
+
+        remaining = Account::MAX_FAILED_ATTEMPTS - student.account.failed_attempts
+        expect(response).to render_template(:new)
+        expect(flash.now[:error]).to eq(
+          I18n.t("controllers.signins.create.error_with_attempts", count: remaining)
+        )
+      end
+
+      it "allows an admin with a correct password" do
+        admin = FactoryBot.create(:admin)
+
+        expect {
+          post :create, params: {
+            account: {
+              email: admin.email,
+              password: PasswordHelpers::VALID_PASSWORD
+            }
+          }
+        }.to change { SecurityEvent.where(event_type: "login.success").count }.by(1)
+
+        expect(response).to redirect_to(admin_dashboard_path)
+      end
+    end
+
+    describe "GET #new" do
+      it "clears a non-admin auth cookie and renders the login page" do
+        student = without_non_admin_login_restriction { FactoryBot.create(:student) }
+        sign_in(student)
+
+        get :new
+
+        expect(response).to be_successful
+        expect(controller.get_cookie(CookieNames::AUTH_TOKEN)).to be_blank
+        expect(response.body).not_to include("have an account yet?")
+        expect(response.body).not_to include("Sign up")
+      end
+
+      it "shows the closed notice and hides signup without a cookie" do
+        get :new
+
+        expect(response).to be_successful
+        expect(response.body).to include(I18n.t("views.signins.new.closed"))
+        expect(response.body).not_to include("have an account yet?")
+        expect(response.body).not_to include("Sign up")
+      end
+    end
+
+    describe "DELETE #destroy" do
+      it "records logout for a signed-in student" do
+        student = without_non_admin_login_restriction { FactoryBot.create(:student) }
+        sign_in(student)
+
+        expect {
+          delete :destroy
+        }.to change {
+          SecurityEvent.where(event_type: "logout", account_id: student.account_id).count
+        }.by(1)
+
+        expect(response).to redirect_to(login_path)
+      end
+    end
+  end
+
+  describe "when RESTRICT_NON_ADMIN_LOGINS is off" do
+    render_views
+
+    around do |example|
+      original = ENV["RESTRICT_NON_ADMIN_LOGINS"]
+      ENV.delete("RESTRICT_NON_ADMIN_LOGINS")
+      example.run
+    ensure
+      ENV["RESTRICT_NON_ADMIN_LOGINS"] = original
+    end
+
+    describe "POST #create" do
+      it "redirects a student to the student dashboard" do
+        student = FactoryBot.create(:student)
+
+        post :create, params: {
+          account: {
+            email: student.email,
+            password: PasswordHelpers::VALID_PASSWORD
+          }
+        }
+
+        expect(response).to redirect_to(student_dashboard_path)
+      end
+    end
+
+    describe "GET #new" do
+      it "shows the signup link" do
+        get :new
+
+        expect(response.body).to include("have an account yet?")
+        expect(response.body).to include("Sign up")
+      end
+    end
+  end
 end

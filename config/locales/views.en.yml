@@ -296,6 +296,8 @@ en:
 
       new:
         title: "Sign in"
+        closed: "Students, mentors, judges, and ambassadors can no longer sign in here."
+        closed_link: "Go to the new platform"
 
     signups:
       form:

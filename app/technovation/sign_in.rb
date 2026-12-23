@@ -1,5 +1,24 @@
 module SignIn
   def self.call(signin, context, options = {})
+    unless NonAdminLoginRestriction.allowed?(signin)
+      SecurityEventLogger.log(
+        event_type: "login.closed",
+        account: signin,
+        actor: signin,
+        request: context.request,
+        metadata: {email: signin.email.to_s.strip.downcase}
+      )
+
+      if options.fetch(:enable_redirect, true)
+        context.redirect_to(
+          context.login_path,
+          error: I18n.t("controllers.signins.create.closed")
+        )
+      end
+
+      return
+    end
+
     signin.reset_failed_attempts!
 
     SecurityEventLogger.log(

@@ -5,6 +5,11 @@ class NewRegistrationController < ApplicationController
   layout "new_registration"
 
   def show
+    if NonAdminLoginRestriction.enabled?
+      redirect_to login_path, error: t("controllers.signins.create.closed")
+      return
+    end
+
     if SeasonToggles.registration_closed?
       if params[:invite_code].present?
         invite = RegistrationInviteCodeValidator.new(invite_code: params[:invite_code]).call
@@ -213,6 +218,8 @@ class NewRegistrationController < ApplicationController
   end
 
   def update_registration_invite
+    return unless @profile&.persisted?
+
     if params[:inviteCode].present?
       UpdateRegistrationInviteJob.perform_later(
         invite_code: params[:inviteCode],
@@ -222,6 +229,8 @@ class NewRegistrationController < ApplicationController
   end
 
   def assign_ambassador_to_chapterable
+    return unless @profile&.persisted?
+
     if params[:inviteCode].present? &&
         (params[:profileType] == "chapter_ambassador" || params[:profileType] == "club_ambassador")
 

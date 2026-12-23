@@ -24,6 +24,29 @@ RSpec.describe Student::DashboardsController do
       end
     end
 
+    context "when RESTRICT_NON_ADMIN_LOGINS is enabled" do
+      around do |example|
+        original = ENV["RESTRICT_NON_ADMIN_LOGINS"]
+        ENV["RESTRICT_NON_ADMIN_LOGINS"] = "true"
+        example.run
+      ensure
+        ENV["RESTRICT_NON_ADMIN_LOGINS"] = original
+      end
+
+      it "rejects mailer_token sign-in for a student" do
+        student = without_non_admin_login_restriction { FactoryBot.create(:student) }
+
+        expect {
+          get :show, params: {mailer_token: student.account.mailer_token}
+        }.to change { SecurityEvent.where(event_type: "login.closed").count }.by(1)
+          .and not_change { SecurityEvent.where(event_type: "login.success").count }
+
+        expect(response).to redirect_to(login_path)
+        expect(flash[:error]).to eq(I18n.t("controllers.signins.create.closed"))
+        expect(controller.get_cookie(CookieNames::AUTH_TOKEN)).to be_blank
+      end
+    end
+
     it "does not generate certificates when certificates are off" do
       student = FactoryBot.create(:student, :quarterfinalist)
 

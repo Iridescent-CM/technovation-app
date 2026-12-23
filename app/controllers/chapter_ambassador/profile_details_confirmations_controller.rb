@@ -1,5 +1,7 @@
 module ChapterAmbassador
   class ProfileDetailsConfirmationsController < ApplicationController
+    before_action :reject_registration_while_logins_restricted
+
     def create
       @chapter_ambassador_profile = ChapterAmbassadorProfile.new(
         chapter_ambassador_profile_params
@@ -31,6 +33,12 @@ module ChapterAmbassador
     end
 
     private
+
+    def reject_registration_while_logins_restricted
+      return unless NonAdminLoginRestriction.enabled?
+
+      redirect_to login_path, error: t("controllers.signins.create.closed")
+    end
 
     def chapter_ambassador_profile_params
       params.require(:chapter_ambassador_profile).permit(
